@@ -1,3 +1,7 @@
+## 2026-11-16
+
+- **Product catalog** — Weekly run `2defd338-24b8-4c31-a76d-eb09d37dcd0b` reverified 12 unchanged Front Line, lifecycle, AMP workflow, and AI-analysis rows after this week's requirement changes, corrected the LINE Flex evidence pointer, and left three unsupported or roadmap-conflicting GA rows unchanged for product review; Product Narrative had no patch. See `workflows/product-feature-catalog/REFERENCE.md` §9–§10.
+
 ## 2026-11-13
 
 - **Notification Service (expiry burns routed to `currency.expired`)** — Daily currency expiry posts `transaction_type = 'burn'` with `source_type = 'expiry'`, and `notificationWalletRouter` previously keyed on `transaction_type` alone, so merchants with `currency.burned` enabled received "Points spent" and merchants with `currency.expired` enabled received nothing. `inngest-event-router-serve` (`notificationWalletRouter`) and `crm-event-processors` (`NotificationConsumer` parity) now route `burn` + `source_type = 'expiry'` to `currency.expired`. See `requirements/Notification_Service.md` §Rules, §System › Router mapping (Inngest).
