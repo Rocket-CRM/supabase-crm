@@ -2041,54 +2041,30 @@ To give brands a single inbox and a single customer record across every channel 
 
 #### Channel Connectors
 
-**Overview**
+<!-- feature_key: customer_service.connectivity.channel_connectors -->
 
-Channel connectors are per-platform adapters that ingest inbound messages and dispatch outbound replies for every supported channel: marketplaces (Shopee, Lazada, TikTok Shop), messaging apps (LINE OA, Facebook Messenger, Instagram DM, WhatsApp), direct (email, embeddable web widget, SMS), and voice (Twilio SIP trunk routed through ElevenLabs). Example: a brand connects LINE OA by entering its LINE channel access token and channel secret in the admin panel; the platform writes a `cs_channels` row, configures the LINE webhook URL, and from that point every customer LINE message creates a real-time `cs_messages` row with delivery status tracked back to LINE.
+**What it enables**
 
-**Purpose**
+Connect supported marketplace and messaging channels so inbound conversations enter Customer Service and replies return through the same platform.
 
-To abstract away every channel's native quirks (auth model, threading rules, signature scheme, rate limits, message format) behind one internal model — so agents, AI, and analytics see a uniform conversation surface no matter where the message came from.
+**How it works**
 
-**User Journey**
+The merchant configures a connector with the platform credential. Its webhook receiver accepts inbound events, and its outbound adapter sends agent or AI replies. Both directions are normalized into the same conversation model used by the inbox.
 
-*Admin journey*
+**What differentiates it**
 
-1. Open channel settings and choose the channel type to add (LINE OA, Shopee, WhatsApp, etc.).
-2. Paste credentials and validate connection — the platform tests the webhook and credentials.
-3. Configure per-channel settings: session timeout, threading interval, display name, rate-limit profile.
-4. Set the channel active; messages start flowing into the unified inbox.
+Each connector keeps the platform's own message types, session rules, and transport constraints behind one operating model. Chat transport can also use a different credential from order sync for the same marketplace.
 
-*Member journey*
+**Key controls**
 
-Buyers message the brand on whichever platform they prefer; the platform handles the translation invisibly. Replies arrive on the same channel.
+- Platform credential and connector transport.
+- Active or inactive state.
+- Connector-specific message capabilities and session limits.
+- Exact connector availability follows the live deployment; email and embeddable web widget remain roadmap for many merchants.
 
-*Edge cases*
+**Example**
 
-- Marketplace channels enforce native threading rules — the platform's `session_timeout` does not apply.
-- A deactivated channel keeps history readable but blocks all new sends and receives.
-- Multiple LINE OAs per merchant are allowed (e.g., brand sub-accounts) and stay isolated by `cs_channels.id`.
-
-**Configurations & Rules**
-
-*Default per-channel timing*
-
-| Channel | Session timeout | Threading interval |
-|---|---|---|
-| LINE | 24h | 48h |
-| WhatsApp | 24h | 24h |
-| Email | — | 72h |
-| Web chat | 30 min | — |
-| Voice | always-new | — |
-
-All values overridable per channel.
-
-*Operating rules*
-
-- **Webhook signature validation is mandatory** — every inbound webhook must pass HMAC validation with the channel's webhook secret before any DB write. Failure → 401 with no logged side effect.
-- **Marketplace channels follow the platform's native threading** — Shopee / Lazada / TikTok provide `conversation_id` mapped 1:1 to `cs_conversations.platform_conversation_id`; their threading wins over the platform's `session_timeout`.
-- **Outbound rate limits are enforced at the adapter** — if a platform caps push messages, the adapter queues and retries; the inbox shows `delivery_status='queued'`.
-- **Multi-channel per merchant** is supported; each row is distinguished by `display_name`, and identity resolution scopes lookups by `cs_channels.id`, preventing cross-brand identity bleed.
-- **Deactivation (`is_active=false`)** stops both ingestion and outbound while preserving history.
+After a supported LINE connector is configured, customer messages enter the shared inbox and replies return to LINE without agents changing tools.
 
 ---
 

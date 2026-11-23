@@ -1,3 +1,7 @@
+## 2026-11-23
+
+- **Product catalog** — Weekly run `ecbf2850-ba13-4cf5-b72b-7aceada86fec` reverified 72 overdue rows, corrected advanced earn-rate dimensions, pack-code earning scope, and CS channel-connector claims, and migrated the Channel Connectors narrative section to the current template; four unsupported or roadmap-conflicting GA rows remain unchanged for product review. See `workflows/product-feature-catalog/REFERENCE.md` §9–§10.
+
 ## 2026-11-16
 
 - **Product catalog** — Weekly run `2defd338-24b8-4c31-a76d-eb09d37dcd0b` reverified 12 unchanged Front Line, lifecycle, AMP workflow, and AI-analysis rows after this week's requirement changes, corrected the LINE Flex evidence pointer, and left three unsupported or roadmap-conflicting GA rows unchanged for product review; Product Narrative had no patch. See `workflows/product-feature-catalog/REFERENCE.md` §9–§10.
