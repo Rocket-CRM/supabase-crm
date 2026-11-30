@@ -1,3 +1,7 @@
+## 2026-11-30
+
+- **Product catalog** — Weekly run `6af90ef0-8134-42b8-86eb-77dfd7b477db` reverified Custom profile fields and corrected its evidence pointer; four unsupported or roadmap-conflicting GA rows remain unchanged for product review, and Product Narrative had no patch. See `workflows/product-feature-catalog/REFERENCE.md` §9–§10.
+
 ## 2026-11-23
 
 - **Product catalog** — Weekly run `ecbf2850-ba13-4cf5-b72b-7aceada86fec` reverified 72 overdue rows, corrected advanced earn-rate dimensions, pack-code earning scope, and CS channel-connector claims, and migrated the Channel Connectors narrative section to the current template; four unsupported or roadmap-conflicting GA rows remain unchanged for product review. See `workflows/product-feature-catalog/REFERENCE.md` §9–§10.
