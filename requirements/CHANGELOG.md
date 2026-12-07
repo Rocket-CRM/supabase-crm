@@ -1,3 +1,7 @@
+## 2026-12-07
+
+- **Product catalog** — Weekly run `8e8d8859-a7b2-4715-9ad1-e4d4e1cbde95` reverified four unchanged Check-in, Earn page, login, and profile-completion rows; five unsupported or roadmap-conflicting GA rows remain unchanged for product review, and Product Narrative had no patch. See `workflows/product-feature-catalog/REFERENCE.md` §9–§10.
+
 ## 2026-11-30
 
 - **Product catalog** — Weekly run `6af90ef0-8134-42b8-86eb-77dfd7b477db` reverified Custom profile fields and corrected its evidence pointer; four unsupported or roadmap-conflicting GA rows remain unchanged for product review, and Product Narrative had no patch. See `workflows/product-feature-catalog/REFERENCE.md` §9–§10.
