@@ -228,7 +228,7 @@ E: inngest-bulk-import-redemptions-serve (public)
 ## Inngest (other)
 
 E: inngest-currency-serve (public)
-E: inngest-event-router-serve (public, verify_jwt=false) — chokepoint outbox → Inngest routers: currency / tier / mission / outcome / notification-* (including `notification-referral-router` for `crm.events.referral`) / amp-*. Event-driven only; expiry reminders moved to Render cron `expiry-reminder-batch` 2026-09-03.
+E: inngest-event-router-serve (public, verify_jwt=false) — chokepoint outbox → Inngest routers (25 functions, v71): currency / tier / mission (incl. `mission-form-router` on `crm/form.event`) / outcome / notification-* (incl. `notification-tier-router` `skip_cdc` guard, `notification-wallet-router` admin manual-adjust earn routing & bulk-import suppression, `promo_code`/`additional_info` enrichment) / amp-* (incl. `amp-form-router` on `crm/form.event`; `amp-user-router` and `amp-tier-router` batched + concurrency-isolated per merchant; `amp-tier-router` pre-filters per batch via `fn_get_active_triggers_cached`) / shopify-redemption-issue. Event-driven only; expiry reminders moved to Render cron `expiry-reminder-batch` 2026-09-03.
 E: inngest-mission-serve (public)
 E: internal-proposal-inngest (public)
 

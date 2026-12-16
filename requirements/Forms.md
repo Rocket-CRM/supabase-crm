@@ -52,7 +52,8 @@ Survey rewards run as a hidden automation attached to the survey; submission cap
 - Submission uses **`bff_user_submit_survey`** / **`submit_form_public`** (anonymous or identified via `ref_userid` / `tel` when no JWT).
 - Per-user and campaign-wide caps use **`transaction_limits`** with `entity_type = 'form'`, enforced on public submit. **USER_PROFILE** saves and anonymous survey paths configured to skip limits are not capped the same way.
 - Optional **`banner_url`** on the template: shown at the top of the member survey; blank hides the banner.
-- Survey rewards are configured via hidden workflow config (`system_survey_reward:{form_id}`); display copy comes from that config, not the form name alone.
+- Survey rewards are configured via hidden workflow config (`system_survey_reward:{form_id}`); display copy comes from that config, not the form name alone. `bff_upsert_form_reward_workflow` sets `allow_re_enrollment = (frequency = 'every')` so repeat-submission rewards run on subsequent completions while `'once'` rewards enroll once per member.
+- Completed non-`USER_PROFILE` submissions from `submit_form_public` emit `crm.events.form` via `chokepoint_post_form_event`, routed by `inngest-event-router-serve` (`amp-form-router` → `amp-dispatch-realtime-event`, carrying `submission_id` as `record_id` plus `answers` and timezone-formatted `answers_display`; and `mission-form-router` → `mission/evaluate` for `form_submission` missions).
 
 ### Conditions and validation
 
@@ -163,7 +164,7 @@ Errors the member may see: required field, format validation, consent not accept
 | `mark_signup_form_complete` | Explicit completion marker when needed outside save. |
 | `bff_get_form_details` / `bff_upsert_form` | Admin survey (and form) edit pipeline. |
 | `bff_get_form_details_user` / `bff_user_get_survey_details` | Member-facing published form/survey definition. |
-| `submit_form_public` / `submit_form_response` / `bff_user_submit_survey` | Persist survey (and generic) submissions. |
+| `submit_form_public` / `submit_form_response` / `bff_user_submit_survey` / `chokepoint_post_form_event` | Persist survey (and generic) submissions; `submit_form_public` emits `crm.events.form` for non-`USER_PROFILE` completions. |
 | `validate_form_submission` | Server-side validation gate. |
 | `fn_check_form_submission_limits` | Limit enforcement for surveys. |
 | `fn_get_user_form_values` | Read custom answers by field keys for segmentation/AMP. |

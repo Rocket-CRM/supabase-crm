@@ -164,6 +164,53 @@ async function chokepointDisableUserLineChannel(merchantId: string, userId: stri
   }
 }
 
+function formatAdditionalInfo(
+  rawCustomFields: unknown,
+  rawFormConfig: unknown,
+): string | null {
+  if (!rawCustomFields || typeof rawCustomFields !== "object" || Array.isArray(rawCustomFields)) {
+    return null;
+  }
+  const fieldsObj = rawCustomFields as Record<string, unknown>;
+  const lines: string[] = [];
+  const seen = new Set<string>();
+
+  const formFields =
+    rawFormConfig &&
+    typeof rawFormConfig === "object" &&
+    !Array.isArray(rawFormConfig) &&
+    Array.isArray((rawFormConfig as Record<string, unknown>).fields)
+      ? ((rawFormConfig as Record<string, unknown>).fields as Array<Record<string, unknown>>)
+      : [];
+
+  for (const field of formFields) {
+    const key = typeof field?.key === "string" ? field.key : "";
+    if (!key || seen.has(key)) continue;
+    const rawVal = fieldsObj[key];
+    if (typeof rawVal !== "string") continue;
+    const trimmed = rawVal.trim();
+    if (!trimmed) continue;
+    const label =
+      typeof field.label === "string" && field.label.trim() ? field.label.trim() : key;
+    lines.push(`${label}: ${trimmed}`);
+    seen.add(key);
+  }
+
+  for (const key of Object.keys(fieldsObj).sort()) {
+    if (seen.has(key)) continue;
+    const rawVal = fieldsObj[key];
+    if (typeof rawVal !== "string") continue;
+    const trimmed = rawVal.trim();
+    if (!trimmed) continue;
+    lines.push(`${key}: ${trimmed}`);
+    seen.add(key);
+  }
+
+  if (lines.length === 0) return null;
+  const joined = lines.join("\n");
+  return joined.length > 1000 ? `${joined.slice(0, 999)}…` : joined;
+}
+
 function firstHttpsUrl(value: unknown): string | null {
   if (typeof value === "string" && /^https?:\/\//i.test(value)) return value;
   if (Array.isArray(value)) {
@@ -213,12 +260,26 @@ async function enrich(
     try {
       const { data } = await supabase
         .from("reward_master")
-        .select("name, image")
+        .select("name, image, redemption_form_config")
         .eq("id", mapping.payload.reward_id)
         .maybeSingle();
       if (selected.has("reward_name") && data?.name) out.reward_name = data.name;
       const imageUrl = firstHttpsUrl(data?.image);
       if (imageUrl) out.hero_image_url = imageUrl;
+
+      if (selected.has("promo_code")) {
+        const rawPromo =
+          typeof mapping.payload.promo_code === "string" ? mapping.payload.promo_code.trim() : "";
+        out.promo_code = rawPromo || null;
+      }
+
+      if (selected.has("additional_info")) {
+        const formatted = formatAdditionalInfo(
+          mapping.payload.custom_fields,
+          data?.redemption_form_config,
+        );
+        if (formatted) out.additional_info = formatted;
+      }
     } catch (e) {
       console.warn(`[notification] reward enrich failed:`, e);
     }
@@ -685,6 +746,20 @@ function coalesceWalletNotificationPayload(
   return { ok: true, payload: { ...evt, amount: unitTotal } };
 }
 
+function isBulkImportWalletEvent(evt: ChokepointEvent): boolean {
+  const meta = evt.metadata && typeof evt.metadata === "object" ? evt.metadata : null;
+  if (meta?.source === "bulk_import" || isTruthy(meta?._import_silent)) {
+    return true;
+  }
+  if (
+    !meta?.admin_user_id &&
+    (evt.description === "bulk_import" || evt.description === "bulk_import_adjustment")
+  ) {
+    return true;
+  }
+  return false;
+}
+
 export const notificationWalletRouter = inngest.createFunction(
   {
     id: "notification-wallet-router",
@@ -698,10 +773,27 @@ export const notificationWalletRouter = inngest.createFunction(
   async ({ event, step }) => {
     const evt = event.data as ChokepointEvent;
     const tt = evt.transaction_type;
+    if (isBulkImportWalletEvent(evt)) {
+      return { routed: false, reason: "bulk_import_suppressed", transaction_type: tt };
+    }
+
+    const meta = evt.metadata && typeof evt.metadata === "object" ? evt.metadata : null;
+    const amountNum = Number(evt.amount);
+    const isAdminManualAdjustmentEarn =
+      evt.component === "adjustment" &&
+      evt.source_type === "manual" &&
+      Boolean(meta?.admin_user_id) &&
+      Number.isFinite(amountNum) &&
+      amountNum > 0;
+
     let sub: string | null = null;
-    if (tt === "earn" && evt.component === "base") sub = "earned";
-    else if (tt === "burn") sub = evt.source_type === "expiry" ? "expired" : "burned";
-    else if (tt === "expire") sub = "expired";
+    if (tt === "earn" && (evt.component === "base" || isAdminManualAdjustmentEarn)) {
+      sub = "earned";
+    } else if (tt === "burn") {
+      sub = evt.source_type === "expiry" ? "expired" : "burned";
+    } else if (tt === "expire") {
+      sub = "expired";
+    }
     if (!sub || !evt.wallet_ledger_id) {
       return { routed: false, reason: "no_notification_mapping", transaction_type: tt };
     }
@@ -737,6 +829,9 @@ export const notificationTierRouter = inngest.createFunction(
   { event: "crm/tier_change.event" },
   async ({ event, step }) => {
     const evt = event.data as ChokepointEvent;
+    if (isTruthy(evt.skip_cdc)) {
+      return { routed: false, reason: "skip_cdc" };
+    }
     const sub = evt.change_type;
     if (!sub || !TIER_SUB_EVENTS.has(sub) || !evt.tier_change_ledger_id) {
       return { routed: false, reason: "no_notification_mapping", change_type: sub };

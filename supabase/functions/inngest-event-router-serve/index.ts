@@ -9,17 +9,17 @@
  * Hosted routers (v3 — currency + tier + mission + outcome attribution + notification + AMP):
  * - currency-purchase-router / currency-purchase-item-router  (v1, unchanged)
  * - tier-purchase-router / tier-wallet-router                 -> process_tier_event RPC
- * - mission-{purchase,purchase-item,wallet}-router            -> mission/evaluate events
+ * - mission-{purchase,purchase-item,wallet,form}-router       -> mission/evaluate events
  *   (v6, 2026-07-08: purchase router forwards amount/seller_id; new purchase-item router
  *   feeds SKU/product/category/brand-scoped purchase conditions)
  * - outcome-purchase-router / outcome-wallet-router           -> amp_outcome_attribution
  * - notification-{purchase,purchase-item,wallet,tier,user,redemption,receipt}-router -> LINE push
- * - amp-{purchase,purchase-item,wallet,redemption,tier,user}-router -> amp-dispatch-realtime-event
+ * - amp-{purchase,purchase-item,wallet,redemption,tier,user,form}-router -> amp-dispatch-realtime-event
  *   (v3, 2026-07-08: amp-user-router batched + throttled per merchant for signup bursts;
  *   trigger matching cached per merchant by fn_get_active_triggers_cached, 600s)
  *
- * Still NOT ported: CDC-only AMP sources (form_submissions, amp_workflow_log
- * add_to_audience) — need chokepoint emits at their write sites first.
+ * Still NOT ported: CDC-only AMP source (amp_workflow_log add_to_audience) — needs
+ * chokepoint emit at its write site first.
  *
  * Not hosted here (by design): expiry reminders. They are a clock scan, not an
  * event, and run as Render Cron Job `expiry-reminder-batch` on
@@ -45,6 +45,7 @@ import {
   missionPurchaseRouter,
   missionPurchaseItemRouter,
   missionWalletRouter,
+  missionFormRouter,
 } from "./lib/mission-router.ts";
 import { outcomePurchaseRouter, outcomeWalletRouter } from "./lib/outcome-router.ts";
 import {
@@ -63,6 +64,7 @@ import {
   ampRedemptionRouter,
   ampTierRouter,
   ampUserRouter,
+  ampFormRouter,
 } from "./lib/amp-router.ts";
 import { shopifyRedemptionIssueRouter } from "./lib/shopify-redemption-router.ts";
 
@@ -76,6 +78,7 @@ const handler = serve({
     missionPurchaseRouter,
     missionPurchaseItemRouter,
     missionWalletRouter,
+    missionFormRouter,
     outcomePurchaseRouter,
     outcomeWalletRouter,
     notificationPurchaseRouter,
@@ -91,6 +94,7 @@ const handler = serve({
     ampRedemptionRouter,
     ampTierRouter,
     ampUserRouter,
+    ampFormRouter,
     shopifyRedemptionIssueRouter,
   ],
   signingKey: Deno.env.get("INNGEST_SIGNING_KEY"),

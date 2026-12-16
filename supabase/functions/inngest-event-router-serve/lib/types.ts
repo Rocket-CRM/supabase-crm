@@ -61,6 +61,14 @@ export interface ChokepointEvent {
   cancelled_reason?: string;
   points_deducted?: number;
   qty_change?: number;
+  promo_code?: string | null;
+  custom_fields?: Record<string, unknown> | null;
+  // form
+  form_id?: string;
+  form_code?: string | null;
+  submission_id?: string;
+  answers?: Record<string, unknown>;
+  answers_display?: Record<string, unknown>;
   // common
   metadata?: Record<string, unknown>;
   occurred_at?: string;

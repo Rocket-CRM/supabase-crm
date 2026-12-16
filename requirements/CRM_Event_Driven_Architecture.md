@@ -42,7 +42,7 @@ Loyalty behaviour is split into a **fast path** (commit the business fact in Pos
 
 - `inngest-event-router-serve` registers one Inngest function per router (currency, tier, mission, outcome, notification-*, AMP). Inngest invokes matching functions for each `crm/<domain>.event` (fan-out: one purchase event may hit currency, tier, mission, notification, AMP routers in parallel).
 - Router idempotency replaces legacy Kafka consumer Redis dedup (24h window). Tier evaluation may use per-user concurrency keys where ordering matters.
-- **Not** routed here: expiry reminders (scheduled scan, Render cron `expiry-reminder-batch`); AMP triggers that still depend on CDC-only sources (`form_submissions`, `amp_workflow_log` audience adds) until chokepoint emits exist at those write sites.
+- **Not** routed here: expiry reminders (scheduled scan, Render cron `expiry-reminder-batch`); AMP triggers that still depend on CDC-only sources (`amp_workflow_log` audience adds) until chokepoint emits exist at those write sites. Form completion (`form_submissions` → `crm.events.form` via `chokepoint_post_form_event`) is routed via `amp-form-router` and `mission-form-router`.
 
 ### Partner integration publishers
 
@@ -76,7 +76,7 @@ There is no merchant settings page for the event bus. Journeys below are **opera
 ### Operator journey (core path health)
 
 1. Confirm `OUTBOX_PUBLISHER_ENABLED=true` and `INNGEST_EVENT_KEY` set on `crm-event-processors`.
-2. Confirm `OUTBOX_PUBLISH_TOPICS` includes every topic with a deployed router (purchase, purchase_item, wallet, tier_change, user, redemption, receipt, and referral when referral notifications are required).
+2. Confirm `OUTBOX_PUBLISH_TOPICS` includes every topic with a deployed router (purchase, purchase_item, wallet, tier_change, user, redemption, receipt, form, and referral when referral notifications are required).
 3. Confirm `inngest-event-router-serve` is deployed and Inngest app synced (signing key, serve URL).
 4. On backlog: check unpublished rows (`published_at IS NULL`, `publish_attempts` below max), publisher logs, and Inngest function failures per router name.
 5. On duplicate side effects: verify idempotency keys and that backfills used `_skip_emit` / `p_skip_emit`.
@@ -114,6 +114,7 @@ There is no merchant settings page for the event bus. Journeys below are **opera
 | `chokepoint_post_user_event` | Member accounts | `crm.events.user` |
 | `chokepoint_post_receipt_event` | Receipt upload lifecycle | `crm.events.receipt` |
 | `chokepoint_post_referral_event` | Referral ledger / claims | `crm.events.referral` |
+| `chokepoint_post_form_event` | Non-`USER_PROFILE` completed form submissions (`submit_form_public`) | `crm.events.form` |
 | `trigger_emit_redemption_event` (on `reward_redemptions_ledger`) | Redemption lifecycle | `crm.events.redemption` |
 | `fn_chokepoint_emit_event` | — | Inserts outbox row + `pg_notify` |
 
@@ -167,7 +168,7 @@ Env reference (Render): `OUTBOX_PUBLISHER_ENABLED`, `SUPABASE_DB_DIRECT_URL`, `I
 - **Registry / README drift** — `REGISTRY_RENDER.md` and `crm-event-processors/README.md` still describe Kafka as the OutboxPublisher target and active CDC consumers; live publisher code is Inngest-only (`outbox-publisher.ts`, 2026-07-07).
 - **Referral notification router** — DB catalog + `chokepoint_post_referral_event` live; `notification-referral-router` exists in `.cursor/deploy/inngest-event-router-serve` but may be absent from `supabase/functions/inngest-event-router-serve` until merged and redeployed (`Notification_Service.md`).
 - **Referral topic allowlist** — Default `OUTBOX_PUBLISH_TOPICS` in repo omits `crm.events.referral`; production Render env must set it explicitly.
-- **CDC-only AMP sources** — Form completion and audience-add workflow logs still lack chokepoint emits; AMP routers on Inngest do not replace those until emit sites exist (`inngest-event-router-serve/index.ts` header comment).
+- **CDC-only AMP sources** — Audience-add workflow logs (`amp_workflow_log`) still lack chokepoint emits; AMP routers on Inngest do not replace those until emit sites exist (`inngest-event-router-serve/index.ts` header comment). Survey/form completion (`crm.events.form` → `amp-form-router`, `mission-form-router`) was ported on 2026-12-16 for `submit_form_public` (non-`USER_PROFILE` forms).
 - **Mission completed emit** — `mission_log_completion` trigger exists; mission fan-out on Inngest is primarily purchase/wallet/purchase_item routers — confirm mission-specific outbox topic if product adds direct `crm.events.mission` consumers.
 
 ## Related

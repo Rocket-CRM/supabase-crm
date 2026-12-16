@@ -7,14 +7,15 @@
  * Parity:
  * - Purchase: only status='completed' fires (legacy passesFilter). Condition type 'purchase'.
  * - Wallet: only transaction_type='earn'; condition type points_earned / tickets_earned by currency.
+ * - Form: only status='completed' fires (legacy passesFilter). Condition type 'form_submission'.
  * - The Redis mission cache (merchant -> condition type -> mission ids) is replaced by the
  *   same DB RPCs the cache was built from: fn_has_active_missions (cheap boolean gate) then
  *   fn_get_active_missions_by_condition_type filtered to this merchant.
  * - Legacy per-mission Redis dedup missionDedupKey(conditionType, sourceId, missionId) TTL 300s
  *   is replaced by function idempotency on the source event (one evaluation fan-out per source).
  *
- * NOT ported (were CDC-only, dead since CDC decommission 2026-06-04): form_submission and
- * referral condition types — no chokepoint topic exists for them yet.
+ * NOT ported (was CDC-only, dead since CDC decommission 2026-06-04): referral
+ * condition type — no chokepoint topic exists for it yet.
  */
 
 import { inngest } from "./inngest-client.ts";
@@ -213,6 +214,38 @@ export const missionWalletRouter = inngest.createFunction(
         target_entity_id: data.target_entity_id,
         source_type: data.source_type ?? null,
         source_id: data.source_id ?? null,
+      },
+    });
+  },
+);
+
+export const missionFormRouter = inngest.createFunction(
+  {
+    id: "mission-form-router",
+    retries: 3,
+    concurrency: [{ limit: 5 }],
+    idempotency: 'event.data.submission_id + ":" + event.data.status',
+  },
+  { event: "crm/form.event" },
+  async ({ event, step }) => {
+    const data = event.data as ChokepointEvent;
+    if (!data.user_id || !data.merchant_id || !data.submission_id || !data.form_id) {
+      return { routed: false, reason: "missing_required_fields" };
+    }
+    if (data.status !== "completed") {
+      return { routed: false, reason: "filter_not_met", status: data.status };
+    }
+    return await routeMissionEvaluations(step, {
+      conditionType: "form_submission",
+      sourceId: data.submission_id,
+      userId: data.user_id,
+      merchantId: data.merchant_id,
+      eventData: {
+        id: data.submission_id,
+        user_id: data.user_id,
+        merchant_id: data.merchant_id,
+        form_id: data.form_id,
+        status: data.status,
       },
     });
   },

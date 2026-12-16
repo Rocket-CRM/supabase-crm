@@ -1,3 +1,7 @@
+## 2026-12-16
+
+- **CRM Event-Driven Architecture / Forms (survey & form-mission event routing + repeatable survey rewards)** — Reconciled live `inngest-event-router-serve` (`formatAdditionalInfo` / `promo_code` / `additional_info`, `amp-redemption-router`, batched `amp-tier-router`, wallet notification routing) into `main`, added `amp-form-router` (forwarding `submission_id` as `record_id`, `form_code`, `answers`, and timezone-formatted `answers_display` while keeping `trigger_data.source = 'form_submissions'`) and `mission-form-router` on `crm/form.event`, deployed v71 (`verify_jwt: false`) and re-synced Inngest app `crm-event-router` (25 functions); migrated `bff_upsert_form_reward_workflow` and existing `frequency = 'every'` survey reward workflows to set `allow_re_enrollment = true` (`fix_survey_reward_allow_re_enrollment`); backfilled missed survey completion rewards via `fn_dispatch_outcome` for 30 real Her Hyness customers (3,000 pts) and 1 real Kovet customer (10 pts, silent). See `requirements/CRM_Event_Driven_Architecture.md` §Rules › Inngest routers and engines and `requirements/Forms.md` §Rules › Surveys.
+
 ## 2026-12-14
 
 - **Product catalog** — Weekly run `7c09cdb9-be5a-4834-89c3-b631947dd4bd` reverified the unchanged Quick replies row; five unsupported or roadmap-conflicting GA rows remain unchanged for product review, and Product Narrative had no patch. See `workflows/product-feature-catalog/REFERENCE.md` §9–§10.
