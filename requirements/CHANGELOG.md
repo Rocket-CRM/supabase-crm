@@ -1,3 +1,10 @@
+## 2026-12-23
+
+- **Shopify (Loyalty Hub member accuracy)** — For signed-in members the hub and landing page show the member's own tier earn rate and hide rewards their tier cannot redeem (migration `shopify_hub_member_accuracy`, live); the hub also shows expiring points with their date, the real next-tier reward, the reward's own image, expiry time for minute-based rewards, and a read-only saved birthday (`rewarding-shopify` `e3efddc`; `ONSITECONTENT-0418`, `0420`, `0421`, `0424`, `0425`, `0427`, `0428`). See `requirements/Shopify.md` §Rules, §Journeys.
+- **Front Line / Customer 360 (sale amount adjustments)** — Sale-amount adjustments use the base earn rate without bonus multipliers, and Customer 360 blocks adding a sale amount worth 0 points while Front Line still allows it (`loyalty-admin` `1cd4d91`, `b485a72`; `CUSTOMERS-0417`, `CUSTOMERS-0414`). See `requirements/Frontline_Admin_Actions.md` §Journeys.
+- **Earn Channel (member-facing title on Shopify)** — Renaming a channel in embedded admin now changes the title members see (`loyalty-admin` `b485a72`; `ONSITECONTENT-0429`). See `requirements/Earn_Channel.md` §Rules › Shopify.
+- **Reward (free-product name)** — `shopify-get-reward-discount` (v40, live, `verify_jwt: true`) returns product and collection names, so reward detail shows the name instead of the Shopify id (`loyalty-admin` `45c3794`; `REDEEMREWARDS-0423`). See `requirements/Shopify.md` §System.
+
 ## 2026-12-21
 
 - **Product catalog** — Weekly run `5698c2ad-19c9-484e-9c5b-fdbe990762f3` reverified 16 unchanged Forms, Front Line, lifecycle, AMP workflow, targeted-broadcast, manual-adjust, and AI-analysis rows; five unsupported or roadmap-conflicting GA rows remain unchanged for product review, and Product Narrative had no patch. See `workflows/product-feature-catalog/REFERENCE.md` §9–§10.

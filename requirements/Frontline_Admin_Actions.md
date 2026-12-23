@@ -38,6 +38,8 @@ The member journey runs basic loyalty → engage → analyze → activate. Analy
 4. **Adjust tier** → pick a tier on the member's ladder, give a reason, optionally lock downgrade. The tier engine only ever raises a tier on earn or purchase events. Downgrades happen only at the maintain check, and a manual change restarts the maintain clock from today. Without the lock, a raised tier survives until that check; a lowered tier is raised again as soon as the member's next event qualifies them higher (Tier.md).
 5. **Freeze member / Unfreeze member** → confirm. A Frozen badge shows in the header.
 
+**Sale amount in Adjust** — Customer 360 and Front Line convert a sale amount with the member's base earn rate only; bonus multipliers are ignored because an adjustment has no products. A sale amount worth 0 points cannot be added on Customer 360. Front Line allows it, so staff can still record the sale. Deducting 0 is blocked on both.
+
 ### Staff journey — Front Line
 
 | Knob | Effect |

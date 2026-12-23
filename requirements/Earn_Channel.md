@@ -50,6 +50,7 @@ The purchase channels a brand sells through fall on two axes — online vs offli
 ### Shopify
 
 - **Landing / Hub earn tiles** — Not stored in Shopify metafields. `fn_enrich_shopify_landing_sections` and hub composers merge live effective channels (and referral/rewards/tiers) at read time. Landing block type `ways_to_earn`; widget drawer page `drawer_earn-channels`. See `requirements/Display_Settings.md`, `requirements/Shopify.md`.
+- **Channel title** — Members see `headline` before `channel_name`, and embedded admin has no Headline field. Saving a renamed channel there writes the channel name to `headline`; an untouched platform channel keeps its own headline ("Online Store" shows "Shop and earn points").
 - **Shopify store channel** — Registry `shopify_store` (default method `external_link`) available when `merchant_credentials.service_name = 'shopify_app'` is active; often seeded via `shopify_seed_default_earn_channel`.
 - **Referral in embedded admin** — Shopify embedded referral settings hide signup tab, program master switch, and **earn-channel banner**; purchase referral tab remains. Earn card on storefront still follows effective-channel rules above.
 
