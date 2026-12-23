@@ -120,6 +120,8 @@ Hub, widget, points on product, balance banner, points after purchase, and wishl
 - The widget opens its proxy call at **panel open**, not page load. If a cached session disagrees with the proxy (no customer, or a different customer id), the cache is cleared and the panel re-authenticates.
 - Points on product is identity-free: one anonymous cached widget-settings read, and the earn estimate uses base + per-tier rate with floor rounding.
 - Hub, landing, and earn tiles are **composed** from live program state (earn channels, rewards, tiers, referral offers) at read time. Changes to program, reward, referral, or display settings invalidate the landing cache.
+- For a signed-in member, the hub and the landing page show the purchase rate of the **member's own tier** (guests, and tiers without their own rate, see the base rate) and hide rewards the member's tier cannot redeem. Tier hiding follows the same `reward.tier_reward_eligibility` plan gate as redemption; guests see every reward.
+- A birthday saved from the hub or widget is **read-only** in the hub afterwards.
 - Earn rules picking Shopify products store CRM product / SKU ids only, after linking the Shopify variant. Raw Shopify ids are never saved on rules.
 
 ### Rewards and commerce write-back
@@ -261,7 +263,7 @@ Shopify is the last leg of a longer member journey: acquire on a marketplace or 
 2. **Browse**: points on product shows "Earn N points" (member tier rate when known). The landing page shows earn / spend / VIP / referral sections, with a member overlay when logged in.
 3. **Buy**: at order time the order is tracked. After purchase shows **pending** until the claim threshold is met, then **awarded** with points. A refund shows **reversed**. Guest checkout shows a guest state without balance.
 4. **Confirm receipt** (merchants earning at completed): the shopper marks the order received, or waits for auto-complete. Points then award. Errors: `ORDER_NOT_FOUND`, `ORDER_NOT_OWNED`, `ORDER_TERMINAL`.
-5. **Hub**: balance, tier card, categorized earn / spend / referrals, activity history. **Redeem** → confirmation → pending (up to ~8 s poll, dismissible without a double submit) → an issued code with **Copy** and **Apply to cart**. With no member-visible rewards, the spend section is hidden.
+5. **Hub**: balance with how many points expire next and when, tier card (*Next reward* only when the next tier has an entry reward), categorized earn / spend / referrals, activity history. Rewards with a minute-based expiry show the time as well as the date. **Redeem** → confirmation → pending (up to ~8 s poll, dismissible without a double submit) → an issued code with **Copy** and **Apply to cart**. With no member-visible rewards, the spend section is hidden.
 6. **Use points at checkout** (points-to-discount): points burn → the "Loyalty Redemption" discount applies at checkout → it is consumed when the order arrives. If issuing fails, points are refunded automatically.
 7. **Refer a friend**: copy the share link from the hub, landing, or widget. The friend opens the claim page → enters email / phone → receives a unique code → orders. The referrer is rewarded when the order qualifies. Friend errors: `REFERRAL_INACTIVE`, `INVALID_INVITE_CODE`, `SELF_REFERRAL`, `EXISTING_CUSTOMER`, `NO_MOTHER_DISCOUNT`, `MINT_FAILED`.
 8. **Review**: publishing a Judge.me review earns points when the review rule is active and the identity matches.
@@ -326,7 +328,7 @@ Shopify is the last leg of a longer member journey: acquire on a marketplace or 
 | | `fn_chokepoint_emit_event` | Outbox insert + `pg_notify` |
 | | `fn_dispatch_outcome` | Central outcome payout (points / tickets / reward) for referral, tier entry, missions, AMP, spin, check-in |
 | Storefront | `shopify_find_or_create_member` | Proxy / extension identity → member (member chokepoint) |
-| | `bff_user_get_shopify_hub`, `fn_compose_shopify_hub` | Hub view model (member / guest) |
+| | `bff_user_get_shopify_hub`, `fn_compose_shopify_hub` | Hub view model (member / guest), composed in `fn_compose_shopify_hub_unbranded`; the signed-in landing page uses the same model |
 | | `bff_user_get_order_points`, `fn_get_shopify_order_points` | Points after purchase state |
 | | `api_get_shopify_landing_page_cached`, `fn_enrich_shopify_landing_sections`, `fn_overlay_shopify_landing_member_state` | Landing read path |
 | | `trigger_invalidate_shopify_landing_page_cache`, `trigger_invalidate_shopify_landing_program_cache` | Landing cache busts on display / program / reward / referral changes |
