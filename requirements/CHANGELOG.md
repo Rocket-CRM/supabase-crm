@@ -1,3 +1,7 @@
+## 2026-12-24
+
+- **Syngenta Events (joint CP/FC events + owner-only setup)** — An event whose BU is `CP/FC` or `FC/CP` can be linked one-to-one to a partner event by its owner; growers registered on either event can be booked on both, while orders and settlement stay per event and settlement names the partner. Open, products and retailers are now owner / merchant admin only (coordinators keep registration and booking), and event orders reject signed-in callers outside the event team. Migrations `syngenta_joint_event_link`, `syngenta_event_owner_only_setup`; loyalty-admin `52acc8a3`. See `requirements/Syngenta_Events.md` §Rules.
+
 ## 2026-12-21
 
 - **Product catalog** — Weekly run `5698c2ad-19c9-484e-9c5b-fdbe990762f3` reverified 16 unchanged Forms, Front Line, lifecycle, AMP workflow, targeted-broadcast, manual-adjust, and AI-analysis rows; five unsupported or roadmap-conflicting GA rows remain unchanged for product review, and Product Narrative had no patch. See `workflows/product-feature-catalog/REFERENCE.md` §9–§10.

@@ -16,7 +16,9 @@ A **field event** is a scheduled gathering (location, planned attendance, org ta
 
 **Event orders** are manual purchase transactions tagged to the event. Line items can be partially completed at create time or updated later; when the parent purchase completes, normal purchase earn rules run.
 
-**Team role** is derived from email lists on the event (owner vs coordinator), not from a separate membership table. Platform superadmin bypasses team checks.
+**Team role** is derived from email lists on the event (owner vs coordinator), not from a separate membership table. Platform superadmins and the merchant's own owner/admin roles bypass team checks.
+
+**Joint event** is an optional one-to-one link between two field events run together by two business units (CP and FC). Growers are shared for booking; products, prices, orders and settlement stay with each event.
 
 **Registration import** (admin) bulk-loads ledger rows from CSV via the shared user-import pipeline (validate → stage → Inngest chunks), keyed on phone match by default.
 
@@ -39,18 +41,29 @@ Open/close actions stamp `opened`, `opened_at`, `closed_at`, actor fields, and o
 | --- | --- |
 | **owner** | Admin JWT email (case-insensitive) ∈ event `owner_email[]` |
 | **coordinator** | Email ∈ `coordinator_email[]` |
-| **superadmin** | Platform superadmin flag on admin user |
+| **superadmin** | Platform superadmin flag on admin user, or merchant role `owner` / `admin` |
 | **none** | Everyone else |
 
 | Operation | Required role |
 | --- | --- |
 | List/read team, products, orders, stores, attendee search | owner ∨ coordinator ∨ superadmin |
-| Upsert products, upsert store allowlist | owner ∨ coordinator ∨ superadmin |
+| Create event order | owner ∨ coordinator ∨ superadmin (signed-in callers outside the team → `EVENT_FORBIDDEN`) |
+| Open, close, cancel event | owner ∨ superadmin only |
+| Upsert/delete products, upsert store allowlist | owner ∨ superadmin only |
+| Search for, link or unlink a joint event | owner ∨ superadmin only |
 | Invite/remove coordinators | owner ∨ superadmin only |
 | Owner invite as coordinator | Rejected (`already_owner`) |
 | Remove coordinator | Does not remove owner |
 
 Event-scoped BFFs return `FORBIDDEN` for non-team callers since 2026-05-14. `admin_get_my_events(p_include_all=true)` can list all merchant events for debugging but does not grant team-scoped drill-in.
+
+### Joint events
+
+- Linking starts from an event whose BU is `CP/FC` or `FC/CP` (spaces and case ignored); otherwise `NOT_JOINT_BU`. The partner may have any BU. Linking is optional and never blocks opening.
+- One partner per event. Linking writes both events; unlinking from either side clears both. Either event's owner may unlink.
+- Rejected: self (`JOINT_SELF`), cancelled event (`EVENT_CANCELLED`), either event already linked elsewhere (`ALREADY_LINKED`), non-owner (`FORBIDDEN`).
+- A grower registered on either linked event can be selected for orders on both. The order belongs only to the event it was booked on.
+- Settlement names the partner in the event selector and report header. Totals never include the partner's orders. A grower registered on the partner who orders here counts as booked without registration.
 
 ### Catalog and pricing
 
@@ -87,7 +100,8 @@ Event-scoped BFFs return `FORBIDDEN` for non-team callers since 2026-05-14. `adm
 | Page / surface | Repo | Primary RPCs |
 | --- | --- | --- |
 | Sales Events (home list) | loyalty-admin | `admin_get_my_events` |
-| Event detail — Manage / Orders / Products / Coordinators / Retailers | loyalty-admin | `get_event_with_stats`, `syngenta_event_action`, `bff_list_event_*`, `bff_upsert_event_*`, `bff_search_event_attendees`, `api_create_manual_purchase_order`, `bff_admin_set_event_order_item_completion` |
+| Event detail — Manage / Orders / Products / Coordinators / Retailers | loyalty-admin | `get_event_with_stats`, `syngenta_event_action`, `bff_list_event_*`, `bff_upsert_event_*`, `bff_search_event_attendees`, `api_create_manual_purchase_order`, `bff_admin_set_event_order_item_completion`, `bff_search_joint_event_candidates`, `bff_set_joint_event` |
+| Settlement report | loyalty-admin | `bff_list_settlement_events`, `bff_get_event_settlement_report` |
 | Imports — New event registration import | loyalty-admin | `bff_admin_get_event_import_template_csv`, `bff_admin_validate_event_import_csv`, `bff_admin_start_event_registration_import`, shared user-import stage/run/progress |
 | Front line — Register grower / rice survey | loyalty-admin | Member create/profile BFFs; bookings may write ledger via legacy `syngenta_event_booking` or forms |
 | Event promos (separate menu) | loyalty-admin | `event_promo_*` BFFs — see `Event_Promotion.md` |
@@ -95,6 +109,7 @@ Event-scoped BFFs return `FORBIDDEN` for non-team callers since 2026-05-14. `adm
 | Knob | Effect |
 | --- | --- |
 | Owner / coordinator emails on event | Who passes `fn_event_caller_role` for scoped tabs |
+| BU on event (from the daily sheet sync) | `CP/FC` or `FC/CP` shows the Joint event section |
 | Event product list | SKUs, overrides, sort, active flag for order lines |
 | Store allowlist | Retailer picker scope on create order (FE only) |
 | Open / close on Manage tab | Lifecycle + geo stamps |
@@ -102,9 +117,9 @@ Event-scoped BFFs return `FORBIDDEN` for non-team callers since 2026-05-14. `adm
 | Registration import batch | Bulk ledger rows matched on tel |
 
 1. **Sales Events** — Staff sees Pending vs Closed/Done filters; opens an event they own or coordinate.
-2. **Manage** — Reviews stats/QR links; opens or closes the event (geo optional); registration QR points members to event registration page; survey QR when form linked.
-3. **Products** — Builds event catalog (master picks + overrides); team-gated.
-4. **Retailers** — Optional allowlist replace; team-gated.
+2. **Manage** — Reviews stats/QR links; opens or closes the event (geo optional); registration QR points members to event registration page; survey QR when form linked. Only the owner sees Open, Close and Event report. On a CP/FC event the owner can search for and link the partner event; coordinators see the partner but cannot change it.
+3. **Products** — Builds event catalog (master picks + overrides); owner edits, coordinators read-only.
+4. **Retailers** — Optional allowlist replace; owner edits, coordinators read-only.
 5. **Coordinators** — Owner searches admins and invites/removes coordinators; coordinators cannot manage team.
 6. **Orders** — Searches attendees with resolved accounts; creates manual PO against event catalog and retailer; tracks completion or uses admin line override until parent completes and earn runs.
 7. **Imports** (ops with `user.create`) — Select event, download template, validate/upload CSV, monitor batch progress (not listed on imports hub until list RPC supports `event_registrations` type — open batch by id).
@@ -126,7 +141,7 @@ Errors: unresolved account on staff order search simply omits legacy ledger rows
 
 ### Data model
 
-**`syngenta_events_master`** — Event entity: merchant scope, `event_code`, name, schedule, owner/coordinator display names and **email arrays** (team source of truth), location labels + Thailand geo ids, planned attendance, BU/activity tags, lifecycle (`opened`, timestamps, actors), open/close geo JSON, `employee_code`, optional `form_id` → `form_templates`, `zip_code`, audit timestamps. Trigger: `set_updated_at_syngenta_events_master`.
+**`syngenta_events_master`** — Event entity: merchant scope, `event_code`, name, schedule, owner/coordinator display names and **email arrays** (team source of truth), location labels + Thailand geo ids, planned attendance, BU/activity tags, lifecycle (`opened`, timestamps, actors), open/close geo JSON, `employee_code`, optional `form_id` → `form_templates`, optional `joint_event_id` → partner event (unique, not self, set null on delete), `zip_code`, audit timestamps. Trigger: `set_updated_at_syngenta_events_master`.
 
 **`syngenta_event_registration_ledger`** — Attendee rows: merchant, `event_id`, `event_code`, text `member_id` / name / tel, registered/attended flags and timestamps, `source`, `custom_data`, optional `form_submission_id`.
 
@@ -156,18 +171,18 @@ All event BFFs listed below consult this helper except where noted.
 
 **Lifecycle and ledger (legacy + admin Manage tab)**
 
-- `syngenta_event_action(p_event_code, p_action, lat?, lng?, p_action_by?)` — Open/close with geo.
+- `syngenta_event_action(p_event_code, p_action, lat?, lng?, p_action_by?)` — Open/close/cancel with geo; owner/superadmin gate for signed-in callers.
 - `syngenta_event_booking(...)` — Insert/update registration ledger row by event code.
 
 **Products**
 
 - `bff_list_event_products(p_event_id)` — Effective price `COALESCE(event, master)`; team gate.
-- `bff_upsert_event_products(p_event_id, p_products jsonb)` — Full-list upsert; team gate.
-- `bff_delete_event_product(p_product_id)` — Remove one config row; team gate.
+- `bff_upsert_event_products(p_event_id, p_products jsonb)` — Full-list upsert; owner/superadmin gate.
+- `bff_delete_event_product(p_product_id)` — Remove one config row; owner/superadmin gate on the row's event.
 
 **Attendees**
 
-- `bff_search_event_attendees(p_event_id, p_query?, p_limit?)` — Ledger ⨝ `user_accounts` for order picker; team gate.
+- `bff_search_event_attendees(p_event_id, p_query?, p_limit?)` — Ledger ⨝ `user_accounts` for order picker, including the joint partner's registrants, one row per member; team gate.
 
 **Orders**
 
@@ -179,9 +194,19 @@ All event BFFs listed below consult this helper except where noted.
 
 - `bff_list_event_team`, `bff_search_admin_users_for_event` (owner-only search), `bff_invite_event_coordinator`, `bff_remove_event_coordinator`.
 
+**Joint event**
+
+- `bff_search_joint_event_candidates(p_event_id, p_query?, p_limit?)` — Linkable partner events; owner/superadmin gate.
+- `bff_set_joint_event(p_event_id, p_joint_event_id?)` — Link; null unlinks; writes both events.
+- `fn_is_joint_bu(p_bu)` — BU check. `fn_event_joint_partner(p_merchant_id, p_joint_event_id)` — Partner summary (id, code, name, owner, BU) returned by event detail and settlement.
+
+**Settlement**
+
+- `bff_list_settlement_events`, `bff_get_event_settlement_report` — Event selector and report; both carry `bu` and `joint_event`.
+
 **Retailers**
 
-- `bff_list_event_stores`, `bff_search_admin_stores`, `bff_upsert_event_stores` — Full-list allowlist replace; team gate (coordinator manage since 2026-07-15).
+- `bff_list_event_stores`, `bff_search_admin_stores`, `bff_upsert_event_stores` — List and search: team gate. Full-list allowlist replace: owner/superadmin gate (coordinator edit removed 2026-12-24).
 
 **Registration import**
 
