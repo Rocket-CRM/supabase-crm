@@ -229,25 +229,8 @@ async function readIdCardText(
 
   const providers: Array<{ name: string; run: () => Promise<string> }> = [];
 
-  const dedicatedOpenRouterKey = Deno.env.get("SYNGENTA_ID_OCR_OPENROUTER_API_KEY");
-  if (dedicatedOpenRouterKey) {
-    providers.push({
-      name: "openrouter-dedicated",
-      run: async () => {
-        const result = await callOpenRouterVision(supabase, {
-          prompt: THAI_ID_JSON_PROMPT,
-          image,
-          temperature: 0.1,
-          maxTokens: 1500,
-          apiKey: dedicatedOpenRouterKey,
-        });
-        return result.text;
-      },
-    });
-  }
-
   providers.push({
-    name: "openrouter-shared",
+    name: "openrouter",
     run: async () => {
       const result = await callOpenRouterVision(supabase, {
         prompt: THAI_ID_JSON_PROMPT,

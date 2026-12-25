@@ -35,6 +35,7 @@ Future Park runs a **deferred receipt-earning** program: members photograph mall
 - Member upload hours default to **Bangkok 10:00–23:00** unless a URL bypass flag is set; daily image cap defaults to **15 per Bangkok day** unless bypassed on preview/confirm.
 - Same-day receipt: client sends `check_date` by default; server secret `FUTUREPARK_REQUIRE_SAME_DAY_RECEIPT` can still enforce same-day when true.
 - Preview runs the shared four-stage OCR engine (store ID → resolution + hints → identity/amount/benchmark → canonical store name). **Roboflow is retired**; store classification is LLM-based (`store_code` as prediction class).
+- OpenRouter keys fail over automatically: `_shared/openrouter-keys.ts` tries `OPENROUTER_API_KEY`, then `OPENROUTER_FALLBACK_API_KEY`, comma-separated `OPENROUTER_FALLBACK_API_KEYS`, `SYNGENTA_ID_OCR_OPENROUTER_API_KEY`, then RPC `internal_knowledge_runtime_secret('openrouter_api_key')`. HTTP 402/401/403 move to the next key; a failed key is cooled down for 5 minutes.
 - Store weak or unresolved (confidence below **0.40** or no `store_master` match) → manual review, not auto-pass.
 - Any gated field confidence below **0.70** (`receipt_number`, `receipt_datetime`, `belongs_to_futurepark`, `net_amount_after_discount`) → manual review (`low_llm_confidence`).
 - Benchmark reference images: missing or failed verify → soft-fail manual review on member upload (not eval scoring).

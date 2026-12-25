@@ -92,18 +92,20 @@ E: admin-receipt-batch-confirm-v2 (public; admin session checked in-function)
 E: admin-receipt-batch-preview (public)
 E: admin-receipt-batch-preview-v2 (public; admin session checked in-function)
 E: approve-receipts-admin (jwt)
-E: channel-product-receipt-upload (public; member token checked in-function) — channel OCR auto-approve, see `Receipt_Channel_OCR_Auto_Approve.md`
+E: channel-product-receipt-upload (public; member token checked in-function) — channel OCR auto-approve, OpenRouter multi-key failover; see `Receipt_Channel_OCR_Auto_Approve.md`
 E: clear-receipt-preview (public; member or admin token, tolerant)
 E: custom-receipt-upload-validate-duplicate (public; admin session checked in-function)
 E: forward-receipt (jwt)
 E: forward-receipt-with-points (jwt)
-E: receipt-preview-v2 (public) — **MUST deploy with `--no-verify-jwt`**; see `00-core.mdc`
+E: receipt-preview-v2 (public) — **MUST deploy with `--no-verify-jwt`**; see `00-core.mdc`. Front Line / eval OCR; OpenRouter multi-key failover
 E: receipt-recalculate-duplicates (public)
 E: receipt-upload-user (public)
 E: scanner (public)
 E: upload-receipts-auto (jwt)
 E: upload-receipts-auto-confirm (public; member token tolerant, stored preview batch)
-E: upload-receipts-auto-preview (public; member token tolerant)
+E: upload-receipts-auto-preview (public; member token tolerant) — OpenRouter multi-key failover via `_shared/openrouter-keys.ts`
+E: futurepark-store-hint-draft (public; admin JWT or cron secret) — uses shared OpenRouter client
+E: syngenta-id-card-ocr (jwt) — Thai ID OCR; OpenRouter key pool then Gemini/OpenAI/Claude
 E: custom-futurepark-confirm-status (public)
 E: custom-futurepark-ocr-eval (public)
 E: futurepark-receipt-crm-sync (public; requires `x-cron-secret`)
