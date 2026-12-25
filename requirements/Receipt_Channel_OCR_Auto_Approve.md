@@ -206,7 +206,7 @@ Request: `{ image_urls[], store_id?, user_tel?, user_full_name? }` (+ eval-only 
 
 - Both AI calls (receipt read with image; product match text-only) go through OpenRouter, the same provider and key as FuturePark OCR.
 - Model: env `RECEIPT_OPENROUTER_VISION_MODEL`, default `google/gemini-3.8-flash` — kept equal to FuturePark's production default (`_shared/vision-llm.ts` `getProductionLlmConfig` in `futurepark-upload-receipt`). Change both together unless deliberately diverging.
-- Key: env `OPENROUTER_API_KEY`, else RPC `internal_knowledge_runtime_secret('openrouter_api_key')` (central platform secret).
+- Key: collect every configured OpenRouter key in priority order — `OPENROUTER_API_KEY` (`primary`), `OPENROUTER_FALLBACK_API_KEY` (`fallback_1`), comma-separated `OPENROUTER_FALLBACK_API_KEYS` (`fallback_2`…), `SYNGENTA_ID_OCR_OPENROUTER_API_KEY` (`syngenta`), then RPC `internal_knowledge_runtime_secret('openrouter_api_key')` (`runtime_secret`). Duplicate values are dropped. HTTP 402 (insufficient credits) and 401/403 fail over to the next key. An exhausted or rejected key is cooled down in memory for 5 minutes so later receipts skip it; after the TTL the key is tried again. Logs and errors name only the source label, never the key value.
 - Reasoning effort `low` for Gemini 3.7–3.9 (retried without reasoning if the provider rejects it); JSON response mode; images fetched and sent inline as data URLs (OpenRouter does not fetch URLs).
 - Prompts: first read is in code (`llm-receipt-ocr.ts`); product-match prompt is built in SQL by `fn_ocr_assemble_channel_prompt` from the channel's hints + fixed line-item rules, then the edge appends OCR text and `CANDIDATE_PRODUCTS`.
 

@@ -1,3 +1,7 @@
+## 2026-12-25
+
+- **FuturePark / Channel OCR** — OpenRouter receipt OCR now fails over across configured keys on HTTP 402/401/403, with a 5-minute in-memory cooldown and no key values in logs. See `requirements/FuturePark.md` §Rules and `requirements/Receipt_Channel_OCR_Auto_Approve.md` §AI / OpenRouter.
+
 ## 2026-12-24
 
 - **Syngenta Events (joint CP/FC events + owner-only setup)** — An event whose BU is `CP/FC` or `FC/CP` can be linked one-to-one to a partner event by its owner; growers registered on either event can be booked on both, while orders and settlement stay per event and settlement names the partner. Open, products and retailers are now owner / merchant admin only (coordinators keep registration and booking), and event orders reject signed-in callers outside the event team. Migrations `syngenta_joint_event_link`, `syngenta_event_owner_only_setup`; loyalty-admin `52acc8a3`. See `requirements/Syngenta_Events.md` §Rules.
